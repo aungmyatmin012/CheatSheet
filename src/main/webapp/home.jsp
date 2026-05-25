@@ -371,7 +371,7 @@ body{
 <!-- FOOTER -->
 <div class="footer">
 
-    © 2026 CheatSheets System • Built with JSP, Servlet & JDBC
+    <h3>© 2026 CheatSheets System • Built with JSP, Servlet & JDBC</h3>
 
 </div>
 

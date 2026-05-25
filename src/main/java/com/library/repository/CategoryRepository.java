@@ -8,7 +8,6 @@ import java.util.List;
 
 import com.library.config.DBConnection;
 import com.library.model.Category;
-import com.library.model.CheatSheet;
 
 
 public class CategoryRepository {

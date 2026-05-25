@@ -14,71 +14,45 @@ public class LoginServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
-    // OPEN LOGIN PAGE
+    // Login page ကိုဖွင့်ပေးမယ့် GET handler
     @Override
-    protected void doGet(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
             throws ServletException, IOException {
 
         request.getRequestDispatcher("/login.jsp")
                .forward(request, response);
     }
 
-    // LOGIN PROCESS
+    // Login form submit လာတဲ့အခါ user authenticate လုပ်ပြီး role အလိုက် redirect လုပ်
     @Override
-    protected void doPost(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
             throws ServletException, IOException {
 
-        String email =
-                request.getParameter("email");
+        String email = request.getParameter("email");
+        String password = request.getParameter("password");
 
-        String password =
-                request.getParameter("password");
-
-        UserRepository repo =
-                new UserRepository();
-
-        User user =
-                repo.login(email, password);
+        UserRepository repo = new UserRepository();
+        User user = repo.login(email, password);
 
         if (user != null) {
+            HttpSession session = request.getSession();
 
-            HttpSession session =
-                    request.getSession();
-
+            // Session ထဲမှာ user info သိမ်းထားပြီး နောက်စာမျက်နှာတွေမှာ authorize/check လုပ်မယ်
             session.setAttribute("user", user);
+            session.setAttribute("userId", user.getId());
+            session.setAttribute("userName", user.getName());
+            session.setAttribute("userRole", user.getRole());
 
-            session.setAttribute(
-                    "userId",
-                    user.getId());
-
-            session.setAttribute(
-                    "userName",
-                    user.getName());
-
-            if (user.getRole()
-                    .equals("ADMIN")) {
-
-                response.sendRedirect(
-                        "admin/dashboard");
-
+            if ("ADMIN".equalsIgnoreCase(user.getRole())) {
+                response.sendRedirect("admin/dashboard");
             } else {
-
-                response.sendRedirect(
-                        "home");
+                response.sendRedirect("home");
             }
-
         } else {
-
-            request.setAttribute(
-                    "error",
-                    "Invalid email or password!");
-
-            request.getRequestDispatcher(
-                    "/login")
+            request.setAttribute("error", "Invalid email or password!");
+            request.getRequestDispatcher("/login")
                    .forward(request, response);
         }
     }

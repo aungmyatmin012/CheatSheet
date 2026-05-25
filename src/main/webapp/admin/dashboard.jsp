@@ -2,10 +2,17 @@
 <%@ page import="com.library.model.User" %>
 
 <%
-User user = (User) session.getAttribute("user");
+User loginUser = (User) session.getAttribute("user");
+String role = (String) session.getAttribute("userRole");
 
-if(user == null || !"ADMIN".equals(user.getRole())) {
-    response.sendRedirect("../login.jsp");
+// userRole မသိမ်းထားသေးတဲ့ session အဟောင်းများအတွက် fallback
+if (role == null && loginUser != null) {
+    role = loginUser.getRole();
+}
+
+// ADMIN မဟုတ်ရင် login page သို့ပြန်ပို့
+if (role == null || !"ADMIN".equalsIgnoreCase(role)) {
+    response.sendRedirect("../login");
     return;
 }
 %>

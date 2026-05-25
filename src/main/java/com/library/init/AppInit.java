@@ -4,38 +4,21 @@ import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
 import javax.servlet.annotation.WebListener;
 
-import com.library.model.User;
 import com.library.repository.UserRepository;
-
-import org.mindrot.jbcrypt.BCrypt;
 
 @WebListener
 public class AppInit implements ServletContextListener {
 
+    @Override
     public void contextInitialized(ServletContextEvent sce) {
-
         UserRepository repo = new UserRepository();
 
-        if(!repo.isAdminExists()) {
-
-            User admin = new User();
-
-            admin.setName("Admin");
-            admin.setEmail("admin@gmail.com");
-
-            String hash =
-                    BCrypt.hashpw("123456", BCrypt.gensalt());
-
-            admin.setPassword(hash);
-            admin.setRole("ADMIN");
-
-            repo.register(admin);
-
-            System.out.println("ADMIN CREATED!");
-        }
+        // App စတင်ချိန်မှာ default admin account ကိုရှိ/မရှိစစ်ပြီးလိုအပ်ရင်ပြင်ဆင်ပေးမယ်
+        repo.ensureDefaultAdmin("Admin2", "admin2@gmail.com", "Admin@20262");
     }
 
+    @Override
     public void contextDestroyed(ServletContextEvent sce) {
-        // nothing
+        // Clean up မလိုအပ်သေး
     }
 }

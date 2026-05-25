@@ -28,7 +28,7 @@ public class MyFavoritesServlet extends HttpServlet {
            session.getAttribute("userId") == null){
 
             response.sendRedirect(
-                    "/Servlet_OJT/login.jsp");
+                    "/Servlet_OJT/login");
 
             return;
         }

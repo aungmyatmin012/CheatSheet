@@ -107,7 +107,7 @@ public class CheatSheetRepository {
         try {
             Connection con = DBConnection.getConnection();
 
-            String sql = "SELECT COUNT(*) FROM cheatsheet";
+            String sql = "SELECT COUNT(*) FROM cheat_sheets";
 
             PreparedStatement ps = con.prepareStatement(sql);
 

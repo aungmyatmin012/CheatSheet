@@ -11,8 +11,6 @@ import org.mindrot.jbcrypt.BCrypt;
 import com.library.config.DBConnection;
 import com.library.model.User;
 
-
-
 public class UserRepository {
 
     private Connection con;
@@ -21,36 +19,28 @@ public class UserRepository {
         con = DBConnection.getConnection();
     }
 
-    // REGISTER
+    // Register လုပ်ချိန်မှာ password ကို hash ပြောင်းပြီး role ကိုသတ်မှတ်သိမ်းမယ်
     public boolean register(User user) {
-
         try {
+            String sql = "INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)";
+            PreparedStatement ps = con.prepareStatement(sql);
 
-            String sql =
-            "INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)";
-
-            PreparedStatement ps =
-                    con.prepareStatement(sql);
-
-            // HASH PASSWORD
-            String hashPassword =
-                    BCrypt.hashpw(
-                            user.getPassword(),
-                            BCrypt.gensalt()
-                    );
+            String hashPassword = BCrypt.hashpw(
+                    user.getPassword(),
+                    BCrypt.gensalt());
 
             ps.setString(1, user.getName());
             ps.setString(2, user.getEmail());
-
-            // SAVE HASH PASSWORD
             ps.setString(3, hashPassword);
 
-            ps.setString(4, "USER");
+            String role = user.getRole() == null || user.getRole().trim().isEmpty()
+                    ? "USER"
+                    : user.getRole().trim().toUpperCase();
+
+            ps.setString(4, role);
 
             int row = ps.executeUpdate();
-
             return row > 0;
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -58,47 +48,30 @@ public class UserRepository {
         return false;
     }
 
-    // LOGIN
+    // Login လုပ်ချိန် email နဲ့ user ထုတ်ပြီး password hash ကိုစစ်မယ်
     public User login(String email, String password) {
-
         try {
-
-            String sql =
-                    "SELECT * FROM users WHERE email=?";
-
-            PreparedStatement ps =
-                    con.prepareStatement(sql);
+            String sql = "SELECT * FROM users WHERE email=?";
+            PreparedStatement ps = con.prepareStatement(sql);
 
             ps.setString(1, email);
 
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
+                String dbPassword = rs.getString("password");
+                boolean match = BCrypt.checkpw(password, dbPassword);
 
-                // DB HASH PASSWORD
-                String dbPassword =
-                        rs.getString("password");
-
-                // CHECK PASSWORD
-                boolean match =
-                        BCrypt.checkpw(
-                                password,
-                                dbPassword
-                        );
-
+                // Password မှန်မှ session ထဲသိမ်းမယ့် user object ပြန်ပေး
                 if (match) {
-
                     User user = new User();
-
                     user.setId(rs.getInt("id"));
                     user.setName(rs.getString("name"));
                     user.setEmail(rs.getString("email"));
                     user.setRole(rs.getString("role"));
-
                     return user;
                 }
             }
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -107,23 +80,57 @@ public class UserRepository {
     }
 
     public boolean isAdminExists() {
-
         try {
             String sql = "SELECT COUNT(*) FROM users WHERE role='ADMIN'";
-
             PreparedStatement ps = con.prepareStatement(sql);
-
             ResultSet rs = ps.executeQuery();
 
-            if(rs.next()) {
+            if (rs.next()) {
                 return rs.getInt(1) > 0;
             }
-
-        } catch(Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
         return false;
+    }
+
+    // Default admin account ကို bootstrap လုပ်ရန် helper
+    public void ensureDefaultAdmin(String name,
+                                   String email,
+                                   String password) {
+        try {
+            String checkSql = "SELECT id FROM users WHERE email=?";
+            PreparedStatement checkPs = con.prepareStatement(checkSql);
+
+            checkPs.setString(1, email);
+
+            ResultSet rs = checkPs.executeQuery();
+
+            String hashPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+
+            if (rs.next()) {
+                String updateSql =
+                        "UPDATE users SET name=?, password=?, role='ADMIN' WHERE email=?";
+                PreparedStatement updatePs = con.prepareStatement(updateSql);
+
+                updatePs.setString(1, name);
+                updatePs.setString(2, hashPassword);
+                updatePs.setString(3, email);
+
+                updatePs.executeUpdate();
+            } else {
+                User admin = new User();
+                admin.setName(name);
+                admin.setEmail(email);
+                admin.setPassword(password);
+                admin.setRole("ADMIN");
+
+                register(admin);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
     
     public List<User> getAll() {
